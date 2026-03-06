@@ -83,7 +83,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'musicdb',
         'USER':'root',
-        'PASSWORD':'saaa@3726'
+        'PASSWORD':''
     }
 }
 
