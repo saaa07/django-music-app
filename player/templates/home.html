@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+{% load static %}
+<html>
+<head>
+<title>Prince Sanjay Music App</title>
+
+<style>
+
+body{
+background:#0f0f17;
+color:white;
+font-family:Arial;
+margin:0;
+}
+
+/* NAVBAR */
+
+.navbar{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:20px;
+}
+
+.logo{
+font-size:28px;
+font-weight:bold;
+}
+
+.login-btn{
+background:#1db954;
+padding:10px 20px;
+border-radius:20px;
+text-decoration:none;
+color:white;
+}
+
+/* SEARCH */
+
+.search-box{
+text-align:center;
+margin-top:20px;
+}
+
+.search-box input{
+padding:12px;
+width:250px;
+border-radius:20px;
+border:none;
+}
+
+.search-box button{
+padding:12px 20px;
+border:none;
+border-radius:20px;
+background:#1db954;
+color:white;
+}
+
+/* SONG GRID */
+
+.song-container{
+display:grid;
+grid-template-columns:repeat(auto-fit,200px);
+gap:30px;
+justify-content:center;
+padding:40px;
+margin:120px;
+}
+
+/* SONG CARD */
+
+.song-card{
+background:#1a1a23;
+padding:20px;
+border-radius:20px;
+text-align:center;
+width:200px;
+transition:0.3s;
+}
+
+.song-card:hover{
+transform:scale(1.05);
+}
+
+.song-card img{
+width:180px;
+height:180px;
+object-fit:cover;
+border-radius:15px;
+}
+
+/* PLAYER */
+
+.player{
+position:fixed;
+bottom:0;
+left:0;
+width:100%;
+z-index:999;
+box-shadow:0 -5px 21px rgba(0,0,0,0.5);
+background:#121212;
+padding:15px;
+display:flex;
+align-items:center;
+gap:20px;
+}
+
+.player img{
+width:60px;
+height:60px;
+border-radius:10px;
+}
+
+/* CONTROLS */
+
+.controls button{
+background:#1db954;
+border:none;
+padding:10px;
+margin:5px;
+border-radius:50%;
+cursor:pointer;
+}
+
+/* PROGRESS */
+
+#progressBar{
+width:300px;
+}
+
+/* ROTATING COVER */
+
+.album-rotate{
+animation:spin 6s linear infinite;
+}
+
+@keyframes spin{
+from{transform:rotate(0deg)}
+to{transform:rotate(360deg)}
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+
+<div class="navbar">
+
+<div class="logo">
+🎵 Prince Sanjay Music App
+</div>
+
+<div>
+
+{% if user.is_authenticated %}
+
+<a href="/logout/" class="login-btn">Logout</a>
+
+{% else %}
+
+<a href="/login/" class="login-btn">Login</a>
+
+{% endif %}
+
+</div>
+
+</div>
+
+
+<!-- SEARCH -->
+
+<div class="search-box">
+
+<form method="GET">
+
+<input type="text" name="q" placeholder="Search songs...">
+
+<button type="submit">Search</button>
+
+</form>
+
+</div>
+
+
+<!-- SONG LIST -->
+
+<div class="song-container">
+
+{% for song in songs %}
+
+<div class="song-card">
+
+<img src="{{ song.cover_image.url }}" class="cover">
+
+<h3>{{ song.title }}</h3>
+
+<p>{{ song.artist }}</p>
+
+<button onclick="playSong('{{ song.audio_file.url }}','{{ song.cover_image.url }}','{{ song.title }}','{{ song.artist }}')">
+
+▶ Play
+
+</button>
+
+</div>
+
+{% endfor %}
+
+</div>
+
+
+
+
+<!-- MUSIC PLAYER -->
+
+<div class="player">
+
+<img id="currentCover" src="">
+
+<div id="currentSong">No song playing</div>
+
+<div class="controls">
+
+<button onclick="prevSong()">⏮</button>
+
+<button id="playBtn">▶</button>
+
+<button onclick="nextSong()">⏭</button>
+
+</div>
+
+<input type="range" id="progressBar" value="0">
+
+</div>
+
+
+<audio id="audio"></audio>
+
+
+<script>
+
+let audio = document.getElementById("audio")
+let playBtn = document.getElementById("playBtn")
+
+let songs = []
+let currentIndex = 0
+
+{% for song in songs %}
+songs.push({
+url: "{{ song.audio_file.url }}",
+cover: "{{ song.cover_image.url }}",
+title: "{{ song.title }}",
+artist: "{{ song.artist }}"
+})
+{% endfor %}
+
+
+/* PLAY SONG */
+
+function playSong(url,cover,title,artist){
+
+audio.src = url
+audio.play()
+
+playBtn.innerHTML="⏸"
+
+document.getElementById("currentSong").innerHTML =
+title + " - " + artist
+
+document.getElementById("currentCover").src = cover
+document.getElementById("currentCover").classList.add("album-rotate")
+
+for(let i=0;i<songs.length;i++){
+if(songs[i].url === url){
+currentIndex = i
+}
+}
+
+}
+
+
+/* PLAY / PAUSE */
+
+playBtn.onclick=function(){
+
+if(audio.paused){
+
+audio.play()
+playBtn.innerHTML="⏸"
+document.getElementById("currentCover").classList.add("album-rotate")
+
+}
+
+else{
+
+audio.pause()
+playBtn.innerHTML="▶"
+document.getElementById("currentCover").classList.remove("album-rotate")
+
+}
+
+}
+
+
+/* NEXT SONG */
+
+function nextSong(){
+
+currentIndex++
+
+if(currentIndex >= songs.length){
+currentIndex = 0
+}
+
+let song = songs[currentIndex]
+
+playSong(song.url,song.cover,song.title,song.artist)
+
+}
+
+
+/* PREVIOUS SONG */
+
+function prevSong(){
+
+currentIndex--
+
+if(currentIndex < 0){
+currentIndex = songs.length-1
+}
+
+let song = songs[currentIndex]
+
+playSong(song.url,song.cover,song.title,song.artist)
+
+}
+
+
+/* AUTO NEXT WHEN SONG ENDS */
+
+audio.addEventListener("ended",function(){
+nextSong()
+})
+
+
+/* PROGRESS BAR */
+
+audio.addEventListener("timeupdate",function(){
+
+let progress = parseInt((audio.currentTime/audio.duration)*100)
+
+document.getElementById("progressBar").value = progress
+
+})
+
+
+/* SEEK SONG */
+
+document.getElementById("progressBar").addEventListener("change",function(){
+
+audio.currentTime = audio.duration*(this.value/100)
+
+})
+
+</script>
+
+</body>
+</html>
